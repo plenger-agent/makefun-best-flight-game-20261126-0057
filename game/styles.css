@@ -1,0 +1,22 @@
+/* Coral Run — Archipelago Flight. Flat, readable, cockpit-style presentation. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #06121f; overflow: hidden; }
+body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #eaf6ff; }
+#stage { position: relative; width: 100vw; height: 100vh; }
+#game { display: block; width: 100vw; height: 100vh; }
+#hud { position: absolute; inset: 0; pointer-events: none; }
+#overlay { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 92px; pointer-events: none; }
+#toast { position: absolute; top: 152px; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700;
+  letter-spacing: .06em; color: #ffe9a8; text-shadow: 0 2px 8px #000; pointer-events: none; }
+.panel { background: rgba(4, 18, 32, .82); border: 2px solid rgba(120, 220, 255, .55); border-radius: 14px;
+  padding: 26px 34px; max-width: 640px; text-align: center; pointer-events: auto; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+.panel h1 { font-size: 44px; letter-spacing: .08em; color: #8fe3ff; }
+.panel h2 { font-size: 30px; color: #8fe3ff; margin-bottom: 8px; }
+.panel p { font-size: 16px; line-height: 1.5; color: #d6ecff; margin: 8px 0; }
+.panel .keys { font-size: 14px; color: #9fd8ef; }
+.panel button { margin-top: 14px; font-size: 19px; font-weight: 700; padding: 12px 30px; border-radius: 10px;
+  border: 0; background: #ffb340; color: #1a1200; cursor: pointer; }
+.panel button:hover { background: #ffc95e; }
+.mission-cards { display: flex; gap: 10px; margin-top: 12px; }
+.mission-cards div { flex: 1; border: 1px solid rgba(120,220,255,.4); border-radius: 10px; padding: 10px 8px; font-size: 13px; line-height: 1.4; }
+.mission-cards b { color: #ffe9a8; display: block; font-size: 14px; margin-bottom: 4px; }
