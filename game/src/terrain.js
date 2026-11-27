@@ -37,13 +37,75 @@ export function groundHeight(x, z) {
   h += 26 * noise2(x * 0.0016 + 7, z * 0.0016 - 3);
   return Math.max(0, h);
 }
-export function terrainColour(x, z, h) {
-  if (h < 4) return '#e8d27a';            // sand beach
-  if (h < 55) return '#3f9e4d';           // palm green
-  if (h < 150) return '#2c7a3c';          // jungle
-  if (h < 260) return '#6b6f66';          // rock
-  return '#eef3f6';                       // snow peaks
+// Unclamped height: negative values are water depth, which is how the
+// renderer finds the pale shallows ring and the deep-water falloff.
+export function rawHeight(x, z) {
+  let h = 0;
+  for (const isle of ISLANDS) {
+    const dx = x - isle.x, dz = z - isle.z;
+    const d = Math.sqrt(dx * dx + dz * dz) / isle.r;
+    if (d < 1.3) {
+      const bump = Math.max(0, 1 - d * d);
+      h += isle.peak * bump * bump * (0.75 + 0.25 * noise2(x * 0.004, z * 0.004));
+    }
+  }
+  h += 26 * noise2(x * 0.0016 + 7, z * 0.0016 - 3);
+  return h - 14;
 }
+// Base palette by altitude band, before facet shading is applied.
+function bandColour(h) {
+  if (h < 5) return [236, 214, 138];       // wet sand at the waterline
+  if (h < 13) return [233, 210, 122];      // dry beach band
+  if (h < 62) return [84, 178, 94];        // bright palm grass
+  if (h < 118) return [63, 158, 77];       // palm green
+  if (h < 175) return [44, 122, 60];       // jungle
+  if (h < 250) return [104, 110, 96];      // weathered rock
+  if (h < 330) return [138, 140, 132];     // high rock
+  return [238, 243, 246];                  // snow peaks
+}
+function shade(rgb, f) {
+  const c = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgb(${c(rgb[0])},${c(rgb[1])},${c(rgb[2])})`;
+}
+// Facet shading: sample the slope toward the sun (high north-east light)
+// and across it, then lighten sun-facing facets and darken shaded ones.
+// A whisper of noise breaks up any banding so hills read as modelled,
+// not as flat colour fills.
+export function terrainFacetColour(x, z, h) {
+  const e = 26;
+  const sunSlope = (groundHeight(x + e, z - e) - h) / e;
+  const crossSlope = (groundHeight(x - e, z - e) - h) / e;
+  let light = 1 + sunSlope * 0.55 - Math.abs(crossSlope) * 0.16;
+  light += noise2(x * 0.02, z * 0.02) * 0.05;
+  return shade(bandColour(h), clamp(light, 0.62, 1.28));
+}
+export function terrainColour(x, z, h) {
+  return terrainFacetColour(x, z, h);
+}
+// Shallow-water colour by depth: bright turquoise over sand, deepening
+// through reef blue to the open-sea tone the gradient already paints.
+export function shallowColour(depth) {
+  if (depth > -4) return '#7fd8cf';
+  if (depth > -10) return '#4db8c9';
+  if (depth > -18) return '#2f96bd';
+  return '#22739f';
+}
+// Deterministic palm clusters: seeded per island, kept on low green land
+// so the cones sit on grass and never on beaches, rock or the runway.
+export const TREES = [];
+ISLANDS.forEach((isle, idx) => {
+  const rnd = mulberry32(4100 + idx * 977);
+  for (let i = 0; i < 46; i++) {
+    const a = rnd() * Math.PI * 2;
+    const rr = isle.r * (0.18 + rnd() * 0.58);
+    const x = isle.x + Math.cos(a) * rr;
+    const z = isle.z + Math.sin(a) * rr;
+    const h = groundHeight(x, z);
+    if (h < 9 || h > 150) continue;
+    if (Math.hypot(x - RUNWAY.x, z - RUNWAY.z) < 430) continue;
+    TREES.push({ x, z, h, s: 0.75 + rnd() * 0.7, lean: rnd() * 0.5 - 0.25 });
+  }
+});
 // Ring course: a loop of coral rings across the archipelago.
 export function buildRings(seed, count) {
   const rnd = mulberry32(seed);

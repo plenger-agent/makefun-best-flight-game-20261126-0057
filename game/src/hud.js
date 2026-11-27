@@ -31,21 +31,26 @@ export function drawHud(ctx, W, H, plane, mission, view) {
   ctx.fillStyle = '#ffb340'; ctx.beginPath(); ctx.moveTo(W / 2, cy - 4); ctx.lineTo(W / 2 - 6, cy - 12); ctx.lineTo(W / 2 + 6, cy - 12); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.font = '700 15px system-ui, sans-serif';
   ctx.fillText(`HDG ${Math.round(hdg)}°`, W / 2, cy + 52);
-  // Left gauge cluster: ALT + SPD + V/S.
-  gauge(ctx, pad + 8, H - 218, 'ALTITUDE', `${Math.round(plane.alt)} m`, plane.alt / 900, '#5dc8ff');
-  gauge(ctx, pad + 8, H - 128, 'AIRSPEED', `${Math.round(plane.speed * 3.6)} km/h`, plane.speed / 148, '#7CFC98');
-  // Right cluster: throttle + fuel + damage.
-  gauge(ctx, W - pad - 218, H - 218, 'THROTTLE', `${Math.round(plane.throttle * 100)}%`, plane.throttle, '#ffb340');
-  gauge(ctx, W - pad - 218, H - 128, 'FUEL', `${Math.round(plane.fuel)}%`, plane.fuel / 100, plane.fuel < 25 ? '#ff5d5d' : '#ffe9a8');
-  // Damage bar under fuel.
-  ctx.fillStyle = 'rgba(4,18,32,0.72)'; roundRect(ctx, W - pad - 218, H - 62, 210, 46, 8); ctx.fill();
-  ctx.fillStyle = '#ff8a80'; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(`HULL ${Math.round(100 - plane.damage)}%`, W - pad - 204, H - 36);
-  ctx.fillStyle = 'rgba(255,255,255,0.18)'; roundRect(ctx, W - pad - 204, H - 28, 182, 8, 4); ctx.fill();
-  ctx.fillStyle = plane.damage > 60 ? '#ff5d5d' : '#7CFC98';
-  roundRect(ctx, W - pad - 204, H - 28, 182 * (1 - plane.damage / 100), 8, 4); ctx.fill();
-  // Artificial horizon mini-dial, bottom centre.
-  horizonDial(ctx, W / 2, H - 92, plane);
+  // In cockpit view the round gauge cluster on the dashboard (gauges.js)
+  // does this job, so the rectangular HUD gauges stand down there.
+  if (view !== 'cockpit') {
+    // Left gauge cluster: ALT + SPD + V/S.
+    gauge(ctx, pad + 8, H - 218, 'ALTITUDE', `${Math.round(plane.alt)} m`, plane.alt / 900, '#5dc8ff');
+    gauge(ctx, pad + 8, H - 128, 'AIRSPEED', `${Math.round(plane.speed * 3.6)} km/h`, plane.speed / 148, '#7CFC98');
+    // Right cluster: throttle + fuel + damage.
+    gauge(ctx, W - pad - 218, H - 218, 'THROTTLE', `${Math.round(plane.throttle * 100)}%`, plane.throttle, '#ffb340');
+    gauge(ctx, W - pad - 218, H - 128, 'FUEL', `${Math.round(plane.fuel)}%`, plane.fuel / 100, plane.fuel < 25 ? '#ff5d5d' : '#ffe9a8');
+    // Damage bar under fuel.
+    ctx.fillStyle = 'rgba(4,18,32,0.72)'; roundRect(ctx, W - pad - 218, H - 62, 210, 46, 8); ctx.fill();
+    ctx.fillStyle = '#ff8a80'; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`HULL ${Math.round(100 - plane.damage)}%`, W - pad - 204, H - 36);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; roundRect(ctx, W - pad - 204, H - 28, 182, 8, 4); ctx.fill();
+    ctx.fillStyle = plane.damage > 60 ? '#ff5d5d' : '#7CFC98';
+    roundRect(ctx, W - pad - 204, H - 28, 182 * (1 - plane.damage / 100), 8, 4); ctx.fill();
+    // Artificial horizon mini-dial, bottom centre-left: clear of the
+    // chase-view plane sprite that owns the middle of the frame.
+    horizonDial(ctx, W / 2 - 322, H - 92, plane);
+  }
   // Next-ring arrow.
   const next = mission.rings.find((r) => !r.passed);
   if (next && view !== 'cockpit') {
@@ -64,13 +69,18 @@ export function drawHud(ctx, W, H, plane, mission, view) {
     ctx.fillStyle = '#ff5d5d'; ctx.font = '700 24px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('⚠ LOW FUEL — THROTTLE BACK OR LAND', W / 2, H * 0.42);
   }
-  if (plane.speed < 52 && plane.alt > 30) {
+  if (plane.speed < 52 && plane.alt > 30 && !plane.onGround) {
     ctx.fillStyle = '#ffb340'; ctx.font = '700 20px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('STALL WARNING — ADD THROTTLE', W / 2, H * 0.46);
   }
-  // Controls hint, bottom-left.
+  // Controls hint: bottom-left in chase view; in cockpit view it moves up
+  // the left side so it never sits on the dashboard gauges.
   ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('W/S throttle • A/D or mouse steer • Q/E pitch • Space brake • P pause • 1/2/3 missions • C cockpit', pad + 8, H - 12);
+  if (view === 'cockpit') {
+    ctx.fillText('W/S throttle • A/D steer • Q/E pitch • Space brake • C chase view', pad + 8, pad + 92);
+  } else {
+    ctx.fillText('W/S throttle • A/D or mouse steer • Q/E pitch • Space brake • P pause • 1/2/3 missions • C cockpit', pad + 8, H - 12);
+  }
 }
 function missionProgressText(m) {
   if (m.def.id === 'rings') return `${m.ringsPassed}/${m.rings.length} RINGS`;

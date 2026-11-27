@@ -46,7 +46,16 @@ function endSortie(kind, info) {
   else sound.fanfare();
   renderEndScreen(kind, info);
 }
+// Slim end banner for the landing screenshot preset: the touchdown scene
+// stays fully visible and only a thin bar across the top reports the result.
+function renderSlimEnd(info) {
+  overlay.style.paddingTop = '156px';
+  overlay.innerHTML = `<div class="banner-slim">★ MISSION COMPLETE — ${String(info.quality || 'perfect').toUpperCase()} LANDING
+    &nbsp;•&nbsp; SCORE <b style="color:#ffe9a8">${game.mission.score}</b>
+    &nbsp;•&nbsp; FUEL LEFT ${Math.round(game.plane.fuel)}%</div>`;
+}
 function renderEndScreen(kind, info) {
+  overlay.style.paddingTop = '';
   const title = kind === 'crashed' ? '✈ CRASHED' : '★ MISSION COMPLETE';
   const lines = info && info.reason ? `<p>${info.reason}</p>` : '';
   const scoreLine = info && info.base !== undefined
@@ -74,6 +83,7 @@ function renderTitle() {
 function step(dt) {
   game.time += dt;
   if (game.mode !== 'playing') return;
+  if (game.frozen) return; // screenshot preset: hold the composed frame exactly as placed
   if (input.paused) { game.mode = 'paused'; overlay.innerHTML = `<div class="panel"><h2>PAUSED</h2><p>Press P to keep flying.</p><button id="resume">Resume</button></div>`; document.getElementById('resume').onclick = () => { game.mode = 'playing'; overlay.innerHTML = ''; input.paused = false; }; return; }
   const result = updatePlane(game.plane, input, dt);
   const events = updateMission(game.mission, game.plane, dt);
@@ -102,14 +112,16 @@ function draw() {
   drawRunway(ctx, W, H, cam);
   drawRings(ctx, W, H, cam, game.mission.rings, game.time);
   const planeLower = game.mode === 'title' || game.mode === 'complete' || game.mode === 'crashed';
-  const planeCy = planeLower ? H * 0.78 : undefined;
+  const planeCy = game.slimEnd ? H * 0.52 : planeLower ? H * 0.78 : undefined;
   if (game.mode === 'title') {
     // Title: HUD first, plane on top, so the horizon dial never sits on the tail.
     drawHud(ctx, W, H, plane, game.mission, game.view);
     drawPlane(ctx, W, H, plane, game.view, planeCy);
   } else {
     drawPlane(ctx, W, H, plane, game.view, planeCy);
-    if (game.mode === 'playing' || game.mode === 'paused') drawHud(ctx, W, H, plane, game.mission, game.view);
+    if (game.mode === 'playing' || game.mode === 'paused' || (game.mode === 'complete' && game.slimEnd)) {
+      drawHud(ctx, W, H, plane, game.mission, game.view);
+    }
   }
   if (performance.now() > game.toastUntil) toastEl.textContent = '';
 }
@@ -128,14 +140,17 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && game.mode === 'title') startMission(0);
   if ((e.code === 'KeyP' || e.code === 'Escape') && game.mode === 'paused') { game.mode = 'playing'; overlay.innerHTML = ''; input.paused = false; }
 });
-// Screenshot presets: ?shot=start|play|end|cockpit — deterministic, no user input needed.
+// Screenshot presets: ?shot=cover|play|cockpit|landing — deterministic, no user input needed.
 const params = new URLSearchParams(location.search);
 const preset = shotPreset(params.get('shot'));
 if (preset) {
   game.missionIndex = preset.mission;
   game.mission = createMission(preset.mission);
+  game.slimEnd = !!preset.slimEnd;
+  game.frozen = true;
   applyShotPreset(game, preset);
   if (preset.mode === 'title') { game.mode = 'title'; renderTitle(); }
+  else if (preset.mode === 'complete' && preset.slimEnd) { game.mode = 'complete'; renderSlimEnd(game.endInfo); }
   else if (preset.mode === 'complete') { game.mode = 'complete'; renderEndScreen('complete', game.endInfo); }
   else { game.mode = 'playing'; overlay.innerHTML = ''; showToast(game.mission.def.goal, 3500); }
 } else {

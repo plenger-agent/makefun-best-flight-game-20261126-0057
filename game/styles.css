@@ -17,6 +17,9 @@ body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #ea
 .panel button { margin-top: 14px; font-size: 19px; font-weight: 700; padding: 12px 30px; border-radius: 10px;
   border: 0; background: #ffb340; color: #1a1200; cursor: pointer; }
 .panel button:hover { background: #ffc95e; }
+.banner-slim { background: rgba(4, 18, 32, .78); border: 1.5px solid rgba(120, 220, 255, .55); border-radius: 10px;
+  padding: 9px 22px; font-size: 19px; font-weight: 700; letter-spacing: .04em; color: #d6ecff;
+  text-align: center; pointer-events: none; box-shadow: 0 6px 22px rgba(0,0,0,.4); white-space: nowrap; }
 .mission-cards { display: flex; gap: 10px; margin-top: 12px; }
 .mission-cards div { flex: 1; border: 1px solid rgba(120,220,255,.4); border-radius: 10px; padding: 10px 8px; font-size: 13px; line-height: 1.4; }
 .mission-cards b { color: #ffe9a8; display: block; font-size: 14px; margin-bottom: 4px; }
